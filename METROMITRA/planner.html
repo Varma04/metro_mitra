@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Metro Mitra — Plan Your Route</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    body { overflow-x: hidden; }
+
+    .planner-page {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 420px 1fr;
+      padding-top: 72px;
+    }
+
+    /* ── LEFT PANEL ──────────────────────────────── */
+    .planner-panel {
+      background: var(--bg-1);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 36px 30px;
+      overflow-y: auto;
+      position: relative;
+      z-index: 2;
+    }
+
+    .planner-panel::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--accent), var(--purple), var(--pink));
+    }
+
+    .panel-title {
+      font-family: var(--font-display);
+      font-size: 26px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .panel-sub { font-size: 13px; color: var(--text-3); margin-bottom: 36px; }
+
+    /* Station input groups */
+    .station-inputs { display: flex; flex-direction: column; gap: 0; }
+
+    .station-input-wrap {
+      position: relative;
+    }
+
+    .si-label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--text-3);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .si-dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      border: 2px solid var(--accent);
+    }
+    .si-dot.dest { border-color: var(--pink); background: var(--pink); }
+
+    .si-input-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .si-input-row .input-wrap { flex: 1; }
+
+    .si-input-row input {
+      width: 100%;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px 14px 46px;
+      color: var(--text-1);
+      font-family: var(--font-body);
+      font-size: 15px;
+      transition: var(--transition);
+    }
+    .si-input-row input:focus {
+      border-color: var(--accent);
+      background: rgba(56,189,248,0.05);
+      box-shadow: 0 0 0 3px rgba(56,189,248,0.1);
+    }
+    .si-input-row input.dest-focused:focus {
+      border-color: var(--pink);
+      background: rgba(236,72,153,0.05);
+      box-shadow: 0 0 0 3px rgba(236,72,153,0.1);
+    }
+    .si-input-row input::placeholder { color: var(--text-3); }
+
+    /* Connector line between inputs */
+    .connector-line {
+      display: flex;
+      align-items: center;
+      padding: 8px 0 8px 4px;
+      gap: 16px;
+    }
+    .cl-track {
+      width: 2px;
+      height: 32px;
+      background: linear-gradient(to bottom, var(--accent), var(--pink));
+      margin-left: 3px;
+      border-radius: 1px;
+    }
+    .swap-btn {
+      width: 36px; height: 36px;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid var(--border-bright);
+      color: var(--text-2);
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: var(--transition);
+      flex-shrink: 0;
+    }
+    .swap-btn:hover {
+      background: rgba(56,189,248,0.12);
+      color: var(--accent);
+      transform: rotate(180deg);
+    }
+
+    /* Autocomplete */
+    .ac-dropdown {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0; right: 0;
+      background: #0b1a36;
+      border: 1px solid var(--border-bright);
+      border-radius: var(--radius-md);
+      max-height: 280px;
+      overflow-y: auto;
+      z-index: 200;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.7);
+      display: none;
+    }
+    .ac-dropdown.open { display: block; }
+
+    .ac-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 16px;
+      cursor: pointer;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+      transition: var(--transition);
+    }
+    .ac-item:last-child { border-bottom: none; }
+    .ac-item:hover, .ac-item.hi { background: rgba(56,189,248,0.09); }
+
+    .ac-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .ac-name { font-size: 14px; color: var(--text-1); flex: 1; }
+    .ac-line { font-size: 11px; font-family: var(--font-mono); color: var(--text-3); }
+
+    /* Search button */
+    .search-btn {
+      width: 100%;
+      padding: 16px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, var(--accent), var(--blue));
+      color: #000;
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      margin-top: 28px;
+      transition: var(--transition);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    .search-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(56,189,248,0.4); }
+    .search-btn:active { transform: translateY(0); }
+    .search-btn .sb-arrow { transition: transform 0.3s ease; }
+    .search-btn:hover .sb-arrow { transform: translateX(4px); }
+
+    /* Quick picks */
+    .quick-picks {
+      margin-top: 32px;
+    }
+    .qp-title {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--text-3);
+      margin-bottom: 14px;
+    }
+    .qp-grid { display: flex; flex-direction: column; gap: 8px; }
+    .qp-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: var(--transition);
+      background: rgba(255,255,255,0.02);
+    }
+    .qp-item:hover {
+      border-color: rgba(56,189,248,0.3);
+      background: rgba(56,189,248,0.05);
+    }
+    .qp-icon { font-size: 18px; }
+    .qp-info { flex: 1; }
+    .qp-route { font-size: 13px; font-weight: 500; color: var(--text-1); }
+    .qp-meta { font-size: 11px; color: var(--text-3); margin-top: 2px; }
+    .qp-arrow { color: var(--text-3); font-size: 14px; }
+
+    /* Line filter chips */
+    .line-filters {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 28px;
+    }
+    .lf-chip {
+      padding: 5px 12px;
+      border-radius: 99px;
+      font-size: 12px;
+      font-family: var(--font-mono);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      border: 1px solid;
+      transition: var(--transition);
+      opacity: 0.5;
+    }
+    .lf-chip.active { opacity: 1; }
+    .lf-chip:hover { opacity: 0.9; }
+
+    /* ── RIGHT: MAP PANEL ─────────────────────────────── */
+    .map-panel {
+      background: var(--bg-0);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .map-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 28px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(6,14,31,0.9);
+      backdrop-filter: blur(10px);
+      z-index: 5;
+      position: relative;
+    }
+    .mt-title {
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-2);
+    }
+    .mt-controls { display: flex; gap: 10px; }
+    .mt-btn {
+      width: 34px; height: 34px;
+      border-radius: 8px;
+      background: var(--bg-glass);
+      border: 1px solid var(--border);
+      color: var(--text-2);
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: var(--transition);
+    }
+    .mt-btn:hover { background: rgba(255,255,255,0.08); color: var(--text-1); }
+
+    .map-viewport {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      cursor: grab;
+    }
+    .map-viewport:active { cursor: grabbing; }
+
+    #metroMapSvg {
+      width: 100%;
+      height: 100%;
+      min-height: calc(100vh - 130px);
+    }
+
+    /* Map legend */
+    .map-legend {
+      position: absolute;
+      bottom: 24px;
+      right: 24px;
+      background: rgba(6,14,31,0.92);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+      z-index: 10;
+    }
+    .legend-title {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: var(--text-3);
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-2);
+      margin-bottom: 7px;
+    }
+    .legend-item:last-child { margin-bottom: 0; }
+    .legend-line { width: 28px; height: 3px; border-radius: 2px; }
+    .legend-inter {
+      width: 12px; height: 12px;
+      border-radius: 50%;
+      background: transparent;
+      border: 2px solid white;
+    }
+
+    /* Map tooltip */
+    .map-tooltip {
+      position: absolute;
+      background: #0d1b3e;
+      border: 1px solid rgba(56,189,248,0.3);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 12px;
+      pointer-events: none;
+      z-index: 100;
+      white-space: nowrap;
+      transform: translate(-50%, -120%);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+      display: none;
+    }
+    .map-tooltip.visible { display: block; }
+    .mtt-name { font-weight: 600; color: var(--text-1); margin-bottom: 2px; }
+    .mtt-line { color: var(--text-3); font-family: var(--font-mono); font-size: 11px; }
+
+    /* ── Responsive ──────────────────────────────────── */
+    @media (max-width: 960px) {
+      .planner-page { grid-template-columns: 1fr; }
+      .map-panel { min-height: 50vh; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Nav -->
+<nav class="nav">
+  <div class="nav-logo">
+    <div class="nav-logo-icon">🚇</div>
+    <span>Metro<span style="color:var(--accent)">Mitra</span></span>
+  </div>
+  <div class="nav-links">
+    <a href="index.html" class="nav-link hide-sm">← Home</a>
+    <span class="nav-link hide-sm" style="color:var(--accent)">Plan Route</span>
+    <a href="results.html" class="btn btn-ghost btn-sm">Results</a>
+  </div>
+</nav>
+
+<div class="planner-page page-enter">
+
+  <!-- ══ LEFT PANEL ════════════════════════════════════ -->
+  <div class="planner-panel">
+    <div class="panel-title">Plan Your Route</div>
+    <div class="panel-sub">Find the fastest path across all 5 Namma Metro lines</div>
+
+    <!-- Station Inputs -->
+    <div class="station-inputs">
+
+      <!-- SOURCE -->
+      <div class="station-input-wrap">
+        <div class="si-label"><div class="si-dot"></div>FROM STATION</div>
+        <div class="si-input-row">
+          <div class="input-wrap" style="position:relative">
+            <span class="input-icon">📍</span>
+            <input type="text" id="sourceInput" placeholder="e.g. Majestic, Indiranagar…" autocomplete="off">
+            <div class="ac-dropdown" id="sourceAC"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CONNECTOR + SWAP -->
+      <div class="connector-line">
+        <div class="cl-track"></div>
+        <button class="swap-btn" id="swapBtn" title="Swap stations">⇅</button>
+        <span style="font-size:12px;color:var(--text-3)">swap</span>
+      </div>
+
+      <!-- DESTINATION -->
+      <div class="station-input-wrap">
+        <div class="si-label"><div class="si-dot dest"></div>TO STATION</div>
+        <div class="si-input-row">
+          <div class="input-wrap" style="position:relative">
+            <span class="input-icon" style="color:var(--pink)">🏁</span>
+            <input type="text" id="destInput" placeholder="e.g. Whitefield, Airport…" autocomplete="off" class="dest-focused">
+            <div class="ac-dropdown" id="destAC"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Search Button -->
+    <button class="search-btn" id="searchBtn" onclick="searchRoute()">
+      <span>Find Shortest Route</span>
+      <span class="sb-arrow">→</span>
+    </button>
+
+    <!-- Line Filter Chips -->
+    <div class="line-filters">
+      <div class="lf-chip active" style="color:#A855F7;border-color:#A855F770;background:rgba(168,85,247,0.12)">● Purple</div>
+      <div class="lf-chip active" style="color:#22C55E;border-color:#22C55E70;background:rgba(34,197,94,0.12)">● Green</div>
+      <div class="lf-chip active" style="color:#EAB308;border-color:#EAB30870;background:rgba(234,179,8,0.12)">● Yellow</div>
+      <div class="lf-chip active" style="color:#EC4899;border-color:#EC489970;background:rgba(236,72,153,0.12)">● Pink</div>
+      <div class="lf-chip active" style="color:#3B82F6;border-color:#3B82F670;background:rgba(59,130,246,0.12)">● Blue</div>
+    </div>
+
+    <!-- Quick Picks -->
+    <div class="quick-picks">
+      <div class="qp-title">Popular Routes</div>
+      <div class="qp-grid" id="quickPicks"></div>
+    </div>
+  </div>
+
+  <!-- ══ RIGHT PANEL: MAP ═══════════════════════════════ -->
+  <div class="map-panel">
+    <div class="map-toolbar">
+      <div class="mt-title">🗺 Namma Metro Network — 2025</div>
+      <div class="mt-controls">
+        <button class="mt-btn" id="zoomInBtn">+</button>
+        <button class="mt-btn" id="zoomOutBtn">−</button>
+        <button class="mt-btn" id="resetBtn">⟳</button>
+      </div>
+    </div>
+
+    <div class="map-viewport" id="mapViewport">
+      <svg id="metroMapSvg" viewBox="0 0 920 960" xmlns="http://www.w3.org/2000/svg"></svg>
+      <div class="map-tooltip" id="mapTooltip">
+        <div class="mtt-name" id="ttName"></div>
+        <div class="mtt-line" id="ttLine"></div>
+      </div>
+    </div>
+
+    <!-- Legend -->
+    <div class="map-legend">
+      <div class="legend-title">Legend</div>
+      <div class="legend-item"><div class="legend-line" style="background:#A855F7"></div>Purple Line</div>
+      <div class="legend-item"><div class="legend-line" style="background:#22C55E"></div>Green Line</div>
+      <div class="legend-item"><div class="legend-line" style="background:#EAB308"></div>Yellow Line</div>
+      <div class="legend-item"><div class="legend-line" style="background:#EC4899"></div>Pink Line</div>
+      <div class="legend-item"><div class="legend-line" style="background:#3B82F6"></div>Blue Line</div>
+      <div class="legend-item"><div class="legend-inter"></div>Interchange</div>
+    </div>
+  </div>
+</div>
+
+<script src="metro-data.js"></script>
+<script>
+// ── Autocomplete Setup ──────────────────────────────────
+const stations = getAllStations();
+const lineColors = { purple:'#A855F7', green:'#22C55E', yellow:'#EAB308', pink:'#EC4899', blue:'#3B82F6' };
+const lineNames  = { purple:'Purple Line', green:'Green Line', yellow:'Yellow Line', pink:'Pink Line', blue:'Blue Line' };
+
+let sourceVal = '', destVal = '';
+
+function getStationLine(name) {
+  for (const [a,b,line] of METRO.edges) {
+    if (a === name || b === name) return line;
+  }
+  return 'blue';
+}
+
+function setupAutocomplete(inputEl, dropdownEl, onSelect) {
+  let hiIdx = -1;
+
+  inputEl.addEventListener('input', () => {
+    const q = inputEl.value.trim().toLowerCase();
+    hiIdx = -1;
+    if (q.length < 1) { dropdownEl.classList.remove('open'); return; }
+
+    const matches = stations.filter(s => s.toLowerCase().includes(q)).slice(0, 12);
+    if (!matches.length) { dropdownEl.classList.remove('open'); return; }
+
+    dropdownEl.innerHTML = matches.map((s, i) => {
+      const line = getStationLine(s);
+      const isInterchange = !!METRO.interchanges[s];
+      return `<div class="ac-item" data-idx="${i}" data-name="${s}">
+        <span class="ac-dot" style="background:${lineColors[line]}"></span>
+        <span class="ac-name">${s}${isInterchange ? ' <span style="color:var(--yellow-glow);font-size:10px">⇄</span>' : ''}</span>
+        <span class="ac-line">${lineNames[line]}</span>
+      </div>`;
+    }).join('');
+    dropdownEl.classList.add('open');
+
+    dropdownEl.querySelectorAll('.ac-item').forEach(item => {
+      item.addEventListener('click', () => {
+        onSelect(item.dataset.name);
+        inputEl.value = item.dataset.name;
+        dropdownEl.classList.remove('open');
+        highlightStation(item.dataset.name);
+      });
+    });
+  });
+
+  inputEl.addEventListener('keydown', (e) => {
+    const items = dropdownEl.querySelectorAll('.ac-item');
+    if (e.key === 'ArrowDown') { hiIdx = Math.min(hiIdx+1, items.length-1); updateHi(items); }
+    else if (e.key === 'ArrowUp') { hiIdx = Math.max(hiIdx-1, 0); updateHi(items); }
+    else if (e.key === 'Enter' && hiIdx >= 0) { items[hiIdx]?.click(); }
+    else if (e.key === 'Escape') dropdownEl.classList.remove('open');
+  });
+
+  function updateHi(items) {
+    items.forEach((it, i) => it.classList.toggle('hi', i === hiIdx));
+    items[hiIdx]?.scrollIntoView({ block: 'nearest' });
+  }
+
+  document.addEventListener('click', (e) => {
+    if (!inputEl.contains(e.target) && !dropdownEl.contains(e.target)) {
+      dropdownEl.classList.remove('open');
+    }
+  });
+}
+
+setupAutocomplete(
+  document.getElementById('sourceInput'),
+  document.getElementById('sourceAC'),
+  (name) => { sourceVal = name; }
+);
+setupAutocomplete(
+  document.getElementById('destInput'),
+  document.getElementById('destAC'),
+  (name) => { destVal = name; }
+);
+
+// Swap
+document.getElementById('swapBtn').addEventListener('click', () => {
+  const tmp = sourceVal;
+  sourceVal = destVal;
+  destVal = tmp;
+  document.getElementById('sourceInput').value = sourceVal;
+  document.getElementById('destInput').value = destVal;
+});
+
+// ── Quick Picks ─────────────────────────────────────────
+const quickRoutes = [
+  { from:'Kempegowda Stn. Majestic', to:'Kempegowda International Airport', icon:'✈️', label:'City to Airport', meta:'Blue Line via Nagawara' },
+  { from:'Mahatma Gandhi Road', to:'Whitefield (Kadugodi)', icon:'🏢', label:'MG Road to Whitefield', meta:'Green Line direct' },
+  { from:'Silk Institute', to:'Mahatma Gandhi Road', icon:'🎓', label:'Silk Institute to MG Road', meta:'Green Line direct' },
+  { from:'Bommasandra', to:'Nagawara', icon:'🏭', label:'Bommasandra to Nagawara', meta:'Yellow → Pink Line' },
+  { from:'Challaghatta', to:'Baiyappanahalli', icon:'🔵', label:'Challaghatta to Baiya', meta:'Purple → Green Line' },
+];
+
+const qpGrid = document.getElementById('quickPicks');
+quickRoutes.forEach(r => {
+  const div = document.createElement('div');
+  div.className = 'qp-item';
+  div.innerHTML = `
+    <span class="qp-icon">${r.icon}</span>
+    <div class="qp-info">
+      <div class="qp-route">${r.label}</div>
+      <div class="qp-meta">${r.meta}</div>
+    </div>
+    <span class="qp-arrow">→</span>
+  `;
+  div.addEventListener('click', () => {
+    sourceVal = r.from;
+    destVal = r.to;
+    document.getElementById('sourceInput').value = r.from;
+    document.getElementById('destInput').value = r.to;
+    searchRoute();
+  });
+  qpGrid.appendChild(div);
+});
+
+// ── Route Search ────────────────────────────────────────
+function searchRoute() {
+  const src = document.getElementById('sourceInput').value.trim();
+  const dst = document.getElementById('destInput').value.trim();
+
+  if (!src || !dst) {
+    shake(document.getElementById('searchBtn'));
+    return;
+  }
+
+  sourceVal = src; destVal = dst;
+  sessionStorage.setItem('mm_source', src);
+  sessionStorage.setItem('mm_dest', dst);
+
+  const result = findRoute(src, dst);
+  if (!result) {
+    alert('No route found between these stations. Please check station names.');
+    return;
+  }
+
+  sessionStorage.setItem('mm_result', JSON.stringify(result));
+  window.location.href = 'results.html';
+}
+
+function shake(el) {
+  el.style.animation = 'none';
+  el.offsetHeight;
+  el.style.animation = 'shake 0.5s ease';
+  setTimeout(() => el.style.animation = '', 500);
+}
+
+document.getElementById('searchBtn').addEventListener('keydown', e => {
+  if (e.key === 'Enter') searchRoute();
+});
+
+// ── Metro Map SVG Builder ───────────────────────────────
+const svg = document.getElementById('metroMapSvg');
+
+function buildMap() {
+  const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+
+  // Glow filters
+  Object.entries(lineColors).forEach(([id, color]) => {
+    const f = document.createElementNS('http://www.w3.org/2000/svg', 'filter');
+    f.setAttribute('id', `glow-${id}`);
+    f.setAttribute('x', '-30%'); f.setAttribute('y', '-30%');
+    f.setAttribute('width', '160%'); f.setAttribute('height', '160%');
+    f.innerHTML = `
+      <feGaussianBlur stdDeviation="3" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>`;
+    defs.appendChild(f);
+  });
+  svg.appendChild(defs);
+
+  // Draw edges (lines)
+  const lineGroups = {};
+  Object.keys(lineColors).forEach(l => {
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    g.setAttribute('class', `line-group line-${l}`);
+    svg.appendChild(g);
+    lineGroups[l] = g;
+  });
+
+  METRO.edges.forEach(([a, b, line]) => {
+    const ca = METRO.coords[a];
+    const cb = METRO.coords[b];
+    if (!ca || !cb) return;
+
+    // Shadow line
+    const shadow = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    shadow.setAttribute('x1', ca[0]); shadow.setAttribute('y1', ca[1]);
+    shadow.setAttribute('x2', cb[0]); shadow.setAttribute('y2', cb[1]);
+    shadow.setAttribute('stroke', lineColors[line]);
+    shadow.setAttribute('stroke-width', '6');
+    shadow.setAttribute('stroke-opacity', '0.18');
+    shadow.setAttribute('stroke-linecap', 'round');
+    lineGroups[line].appendChild(shadow);
+
+    // Main line
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    path.setAttribute('x1', ca[0]); path.setAttribute('y1', ca[1]);
+    path.setAttribute('x2', cb[0]); path.setAttribute('y2', cb[1]);
+    path.setAttribute('stroke', lineColors[line]);
+    path.setAttribute('stroke-width', '3');
+    path.setAttribute('stroke-linecap', 'round');
+    path.setAttribute('class', `track track-${line}`);
+    lineGroups[line].appendChild(path);
+  });
+
+  // Draw stations
+  const stationGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  stationGroup.setAttribute('class', 'stations');
+  svg.appendChild(stationGroup);
+
+  const drawnStations = new Set();
+
+  METRO.edges.forEach(([a, b, line]) => {
+    [[a, line], [b, line]].forEach(([name, ln]) => {
+      if (drawnStations.has(name)) return;
+      drawnStations.add(name);
+
+      const coords = METRO.coords[name];
+      if (!coords) return;
+
+      const isInterchange = !!METRO.interchanges[name];
+      const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      g.setAttribute('class', 'station-node');
+      g.setAttribute('data-name', name);
+      g.style.cursor = 'pointer';
+
+      if (isInterchange) {
+        // Interchange: larger white ring
+        const pulse = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        pulse.setAttribute('cx', coords[0]); pulse.setAttribute('cy', coords[1]);
+        pulse.setAttribute('r', '10');
+        pulse.setAttribute('fill', 'rgba(255,255,255,0.08)');
+        pulse.setAttribute('class', 'interchange-pulse');
+        g.appendChild(pulse);
+
+        const outer = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        outer.setAttribute('cx', coords[0]); outer.setAttribute('cy', coords[1]);
+        outer.setAttribute('r', '7');
+        outer.setAttribute('fill', '#0a1628');
+        outer.setAttribute('stroke', 'white');
+        outer.setAttribute('stroke-width', '2.5');
+        g.appendChild(outer);
+      } else {
+        const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        dot.setAttribute('cx', coords[0]); dot.setAttribute('cy', coords[1]);
+        dot.setAttribute('r', '4');
+        dot.setAttribute('fill', lineColors[ln] || '#fff');
+        dot.setAttribute('stroke', '#020912');
+        dot.setAttribute('stroke-width', '1.5');
+        g.appendChild(dot);
+      }
+
+      // Label (only for major stations to avoid clutter)
+      const majorStations = new Set([
+        'Kempegowda Stn. Majestic','Mahatma Gandhi Road','Nagawara','KR Pura',
+        'Central Silk Board','Whitefield (Kadugodi)','Silk Institute','Challaghatta',
+        'Kempegowda International Airport','Bommasandra','Indiranagar','Yeshwantpur',
+        'Jayadeva Hospital','Banashankari','Madavara','Channasandra (Hopefarm)',
+        'Baiyappanahalli','Hebbal','Yelahanka','Kundalahalli','Kalena Agrahara',
+        'Cubbon Park','Rajajinagar','Marathahalli','BTM Layout'
+      ]);
+
+      if (majorStations.has(name)) {
+        const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        text.setAttribute('x', coords[0] + 10);
+        text.setAttribute('y', coords[1] + 4);
+        text.setAttribute('fill', isInterchange ? '#fff' : lineColors[ln]);
+        text.setAttribute('font-size', isInterchange ? '9' : '8');
+        text.setAttribute('font-family', 'DM Sans, sans-serif');
+        text.setAttribute('font-weight', isInterchange ? '600' : '400');
+        text.setAttribute('paint-order', 'stroke');
+        text.setAttribute('stroke', '#020912');
+        text.setAttribute('stroke-width', '3');
+        const shortName = name.length > 18 ? name.slice(0,18)+'…' : name;
+        text.textContent = shortName;
+        g.appendChild(text);
+      }
+
+      // Tooltip events
+      g.addEventListener('mouseenter', (e) => showTooltip(e, name, ln, isInterchange));
+      g.addEventListener('mousemove', (e) => moveTooltip(e));
+      g.addEventListener('mouseleave', hideTooltip);
+      g.addEventListener('click', () => onStationClick(name));
+
+      stationGroup.appendChild(g);
+    });
+  });
+}
+
+// Tooltip
+const tooltip = document.getElementById('mapTooltip');
+const ttName = document.getElementById('ttName');
+const ttLine = document.getElementById('ttLine');
+
+function showTooltip(e, name, line, isInter) {
+  ttName.textContent = name;
+  ttLine.textContent = isInter
+    ? `⇄ Interchange • ${lineNames[line]}`
+    : lineNames[line];
+  tooltip.style.display = 'block';
+  moveTooltip(e);
+}
+function moveTooltip(e) {
+  const rect = document.getElementById('mapViewport').getBoundingClientRect();
+  tooltip.style.left = (e.clientX - rect.left) + 'px';
+  tooltip.style.top  = (e.clientY - rect.top) + 'px';
+}
+function hideTooltip() { tooltip.style.display = 'none'; }
+
+function onStationClick(name) {
+  const srcEl = document.getElementById('sourceInput');
+  const dstEl = document.getElementById('destInput');
+  if (!sourceVal || !srcEl.value) {
+    sourceVal = name;
+    srcEl.value = name;
+  } else {
+    destVal = name;
+    dstEl.value = name;
+  }
+  highlightStation(name);
+}
+
+function highlightStation(name) {
+  document.querySelectorAll('.station-node').forEach(n => {
+    n.classList.remove('selected-station');
+  });
+  const node = document.querySelector(`.station-node[data-name="${name}"]`);
+  if (node) {
+    node.classList.add('selected-station');
+    const circle = node.querySelector('circle');
+    if (circle) {
+      circle.setAttribute('r', '9');
+      setTimeout(() => circle.setAttribute('r', circle.getAttribute('r') > 5 ? '7' : '4'), 300);
+    }
+  }
+}
+
+// ── Zoom / Pan ──────────────────────────────────────────
+let scale = 1, tx = 0, ty = 0, isDragging = false, startX = 0, startY = 0;
+
+function applyTransform() {
+  svg.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
+  svg.style.transformOrigin = '0 0';
+}
+
+document.getElementById('zoomInBtn').addEventListener('click', () => {
+  scale = Math.min(scale * 1.3, 4);
+  applyTransform();
+});
+document.getElementById('zoomOutBtn').addEventListener('click', () => {
+  scale = Math.max(scale / 1.3, 0.5);
+  applyTransform();
+});
+document.getElementById('resetBtn').addEventListener('click', () => {
+  scale = 1; tx = 0; ty = 0;
+  svg.style.transform = '';
+});
+
+const vp = document.getElementById('mapViewport');
+vp.addEventListener('mousedown', e => {
+  isDragging = true;
+  startX = e.clientX - tx;
+  startY = e.clientY - ty;
+});
+vp.addEventListener('mousemove', e => {
+  if (!isDragging) return;
+  tx = e.clientX - startX;
+  ty = e.clientY - startY;
+  applyTransform();
+});
+vp.addEventListener('mouseup', () => isDragging = false);
+vp.addEventListener('mouseleave', () => isDragging = false);
+
+vp.addEventListener('wheel', e => {
+  e.preventDefault();
+  const delta = e.deltaY < 0 ? 1.12 : 0.88;
+  scale = Math.min(Math.max(scale * delta, 0.4), 4);
+  applyTransform();
+}, { passive: false });
+
+// Build map
+buildMap();
+
+// Animate lines drawing on load
+document.querySelectorAll('.track').forEach((el, i) => {
+  const len = 2000;
+  el.style.strokeDasharray = len;
+  el.style.strokeDashoffset = len;
+  el.style.animation = `dashDraw 1.5s ${i * 0.005}s ease forwards`;
+});
+
+// CSS for shake
+const shakeStyle = document.createElement('style');
+shakeStyle.textContent = `
+@keyframes shake {
+  0%,100%{transform:translateX(0)} 20%{transform:translateX(-8px)} 40%{transform:translateX(8px)} 60%{transform:translateX(-5px)} 80%{transform:translateX(5px)}
+}
+.selected-station circle { filter: drop-shadow(0 0 6px white); }
+`;
+document.head.appendChild(shakeStyle);
+</script>
+</body>
+</html>

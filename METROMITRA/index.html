@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Metro Mitra — Namma Metro Navigator</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    /* ── Hero ─────────────────────────────────────────────── */
+    .hero {
+      min-height: 100vh;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 80px 20px 60px;
+    }
+
+    /* Animated grid background */
+    .hero-grid {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(56,189,248,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56,189,248,0.04) 1px, transparent 1px);
+      background-size: 48px 48px;
+      animation: gridShift 20s linear infinite;
+    }
+    @keyframes gridShift {
+      0%   { transform: translate(0,0); }
+      100% { transform: translate(48px,48px); }
+    }
+
+    /* Radial glows */
+    .hero-glow-1 {
+      position: absolute;
+      width: 600px; height: 600px;
+      background: radial-gradient(circle, rgba(56,189,248,0.12) 0%, transparent 70%);
+      top: -100px; left: -100px;
+      animation: float 8s ease-in-out infinite;
+      pointer-events: none;
+    }
+    .hero-glow-2 {
+      position: absolute;
+      width: 500px; height: 500px;
+      background: radial-gradient(circle, rgba(168,85,247,0.1) 0%, transparent 70%);
+      bottom: -50px; right: 100px;
+      animation: float 10s ease-in-out infinite reverse;
+      pointer-events: none;
+    }
+    .hero-glow-3 {
+      position: absolute;
+      width: 400px; height: 400px;
+      background: radial-gradient(circle, rgba(236,72,153,0.08) 0%, transparent 70%);
+      top: 40%; right: -50px;
+      pointer-events: none;
+    }
+
+    /* Floating train silhouette */
+    .hero-train {
+      position: absolute;
+      bottom: 22%;
+      left: -200px;
+      width: 220px;
+      opacity: 0.12;
+      animation: trainRoll 18s linear infinite;
+    }
+    .hero-train-2 {
+      bottom: 35%;
+      animation: trainRoll 25s linear 6s infinite;
+      width: 160px;
+      opacity: 0.08;
+    }
+
+    /* Content layout */
+    .hero-inner {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 80px;
+      align-items: center;
+      max-width: 1100px;
+      width: 100%;
+    }
+
+    .hero-left {}
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(56,189,248,0.1);
+      border: 1px solid rgba(56,189,248,0.25);
+      border-radius: 99px;
+      padding: 6px 14px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--accent);
+      letter-spacing: 0.08em;
+      margin-bottom: 28px;
+      animation: fadeSlideIn 0.8s ease both;
+    }
+    .hero-badge span { width:7px; height:7px; background:var(--accent); border-radius:50%; animation: glowPulse 2s ease infinite; }
+
+    .hero-title {
+      font-family: var(--font-display);
+      font-size: clamp(46px, 5.5vw, 74px);
+      font-weight: 700;
+      line-height: 1.05;
+      letter-spacing: -0.01em;
+      margin-bottom: 22px;
+      animation: fadeSlideIn 0.8s 0.15s ease both;
+    }
+    .hero-title em {
+      font-style: normal;
+      background: linear-gradient(135deg, var(--accent), var(--blue), var(--purple-glow));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero-subtitle {
+      font-size: 17px;
+      color: var(--text-2);
+      line-height: 1.7;
+      max-width: 440px;
+      margin-bottom: 40px;
+      animation: fadeSlideIn 0.8s 0.25s ease both;
+    }
+
+    .hero-cta {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      animation: fadeSlideIn 0.8s 0.35s ease both;
+    }
+
+    /* Stats row */
+    .hero-stats {
+      display: flex;
+      gap: 36px;
+      margin-top: 52px;
+      animation: fadeSlideIn 0.8s 0.45s ease both;
+    }
+    .stat-item {}
+    .stat-val {
+      font-family: var(--font-display);
+      font-size: 30px;
+      font-weight: 700;
+      color: var(--text-1);
+      line-height: 1;
+    }
+    .stat-val .accent { color: var(--accent); }
+    .stat-label {
+      font-size: 12px;
+      color: var(--text-3);
+      letter-spacing: 0.06em;
+      margin-top: 4px;
+    }
+
+    /* Auth card */
+    .auth-card {
+      background: rgba(10,20,40,0.8);
+      backdrop-filter: blur(32px);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 24px;
+      padding: 44px 40px;
+      position: relative;
+      overflow: hidden;
+      animation: fadeSlideIn 0.9s 0.3s ease both;
+    }
+    .auth-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--accent), var(--purple), transparent);
+    }
+    .auth-card::after {
+      content: '';
+      position: absolute;
+      top: -80px; right: -80px;
+      width: 200px; height: 200px;
+      background: radial-gradient(circle, rgba(56,189,248,0.08) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .auth-tabs {
+      display: flex;
+      gap: 4px;
+      background: rgba(255,255,255,0.04);
+      border-radius: 12px;
+      padding: 4px;
+      margin-bottom: 36px;
+    }
+    .auth-tab {
+      flex: 1;
+      padding: 10px;
+      border-radius: 9px;
+      font-family: var(--font-display);
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-3);
+      background: none;
+      transition: var(--transition);
+      letter-spacing: 0.04em;
+    }
+    .auth-tab.active {
+      background: rgba(255,255,255,0.08);
+      color: var(--text-1);
+    }
+
+    .auth-form { display: flex; flex-direction: column; gap: 18px; }
+
+    .field-group { display: flex; flex-direction: column; gap: 8px; }
+    .field-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-2);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .auth-form .input-wrap input {
+      padding: 13px 18px 13px 46px;
+      background: rgba(255,255,255,0.04);
+    }
+
+    .form-panel { display: none; }
+    .form-panel.active { display: flex; flex-direction: column; gap: 18px; }
+
+    .auth-divider {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: var(--text-3);
+      font-size: 12px;
+      letter-spacing: 0.05em;
+    }
+    .auth-divider::before, .auth-divider::after {
+      content: ''; flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .social-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 12px;
+      border: 1px solid var(--border-bright);
+      border-radius: var(--radius-md);
+      background: var(--bg-glass);
+      color: var(--text-2);
+      font-size: 14px;
+      transition: var(--transition);
+    }
+    .social-btn:hover {
+      background: rgba(255,255,255,0.07);
+      color: var(--text-1);
+      transform: translateY(-2px);
+    }
+
+    .forgot-link {
+      font-size: 12px;
+      color: var(--accent);
+      text-align: right;
+      cursor: pointer;
+    }
+    .forgot-link:hover { text-decoration: underline; }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(22px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── Station Ticker ─────────────────────────────────────── */
+    .ticker-section {
+      padding: 32px 0;
+      overflow: hidden;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(90deg, var(--bg-0) 0%, var(--bg-1) 50%, var(--bg-0) 100%);
+      position: relative;
+    }
+    .ticker-section::before, .ticker-section::after {
+      content: '';
+      position: absolute;
+      top: 0; bottom: 0;
+      width: 120px;
+      z-index: 2;
+    }
+    .ticker-section::before { left: 0; background: linear-gradient(90deg, var(--bg-0), transparent); }
+    .ticker-section::after  { right: 0; background: linear-gradient(270deg, var(--bg-0), transparent); }
+
+    .ticker-track {
+      display: flex;
+      gap: 16px;
+      animation: ticker 60s linear infinite;
+      white-space: nowrap;
+      width: max-content;
+    }
+    .ticker-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+      border-radius: 99px;
+      padding: 8px 16px;
+      font-size: 13px;
+      color: var(--text-2);
+      font-family: var(--font-mono);
+      flex-shrink: 0;
+    }
+    .ticker-item .tl-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* ── Features Section ───────────────────────────────────── */
+    .features-section {
+      padding: 100px 40px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    .section-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--accent);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+    }
+    .section-title {
+      font-family: var(--font-display);
+      font-size: clamp(30px, 3.5vw, 48px);
+      font-weight: 700;
+      line-height: 1.1;
+      margin-bottom: 60px;
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+    }
+    .feature-card {
+      background: rgba(10,20,42,0.6);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 36px 30px;
+      position: relative;
+      overflow: hidden;
+      transition: var(--transition);
+    }
+    .feature-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--c, var(--accent)), transparent);
+      opacity: 0;
+      transition: var(--transition);
+    }
+    .feature-card:hover {
+      transform: translateY(-6px);
+      border-color: rgba(255,255,255,0.15);
+    }
+    .feature-card:hover::before { opacity: 1; }
+
+    .feature-icon {
+      width: 52px; height: 52px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      margin-bottom: 24px;
+    }
+    .feature-title {
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+    .feature-desc { font-size: 14px; color: var(--text-2); line-height: 1.65; }
+
+    /* ── Lines Showcase ─────────────────────────────────────── */
+    .lines-section {
+      padding: 80px 40px;
+      background: var(--bg-1);
+    }
+    .lines-inner { max-width: 1200px; margin: 0 auto; }
+    .lines-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 16px;
+      margin-top: 50px;
+    }
+    .line-card {
+      border-radius: 16px;
+      padding: 28px 22px;
+      border: 1px solid transparent;
+      position: relative;
+      overflow: hidden;
+      transition: var(--transition);
+      cursor: default;
+    }
+    .line-card:hover { transform: translateY(-4px) scale(1.02); }
+    .line-card-bar {
+      position: absolute;
+      top: 0; left: 0;
+      width: 3px;
+      height: 100%;
+    }
+    .line-name {
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .line-count {
+      font-family: var(--font-mono);
+      font-size: 28px;
+      font-weight: 700;
+      margin: 12px 0 4px;
+    }
+    .line-label { font-size: 12px; color: var(--text-2); }
+
+    /* ── Image Parallax Strip ───────────────────────────────── */
+    .parallax-section {
+      padding: 100px 40px;
+      max-width: 1200px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 60px;
+      align-items: center;
+    }
+    .parallax-cards-stack {
+      position: relative;
+      height: 420px;
+    }
+    .parallax-card {
+      position: absolute;
+      border-radius: 18px;
+      overflow: hidden;
+      background: var(--bg-2);
+      border: 1px solid var(--border);
+    }
+    .parallax-card-1 {
+      width: 75%; left: 0; top: 0;
+      height: 280px;
+    }
+    .parallax-card-2 {
+      width: 65%; right: 0; bottom: 0;
+      height: 240px;
+    }
+    .pcard-inner {
+      width: 100%; height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 24px;
+      background: linear-gradient(to top, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.1) 60%, transparent 100%);
+      position: relative;
+    }
+    .pcard-bg {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 80px;
+      opacity: 0.15;
+    }
+    .pcard-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--accent);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    .pcard-title {
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 700;
+    }
+    .pcard-sub { font-size: 13px; color: var(--text-2); margin-top: 4px; }
+
+    /* ── Scroll Cards Row ───────────────────────────────────── */
+    .scroll-cards-section {
+      padding: 20px 0 80px;
+      overflow: hidden;
+    }
+    .scroll-cards-row {
+      display: flex;
+      gap: 20px;
+      animation: ticker 50s linear infinite;
+      width: max-content;
+    }
+    .scroll-cards-row.rev { animation-direction: reverse; }
+    .scroll-station-card {
+      width: 200px;
+      height: 130px;
+      border-radius: 14px;
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+      background: var(--bg-2);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: var(--transition);
+    }
+    .ssc-top { display: flex; align-items: center; justify-content: space-between; }
+    .ssc-code {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-3);
+      letter-spacing: 0.08em;
+    }
+    .ssc-dot { width: 8px; height: 8px; border-radius: 50%; }
+    .ssc-name {
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-1);
+    }
+
+    /* ── CTA Section ────────────────────────────────────────── */
+    .cta-section {
+      padding: 100px 40px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .cta-glow {
+      position: absolute;
+      width: 600px; height: 600px;
+      background: radial-gradient(circle, rgba(56,189,248,0.1) 0%, transparent 70%);
+      left: 50%; top: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+    .cta-title {
+      font-family: var(--font-display);
+      font-size: clamp(36px, 4vw, 58px);
+      font-weight: 700;
+      margin-bottom: 18px;
+      position: relative;
+    }
+    .cta-sub {
+      font-size: 17px;
+      color: var(--text-2);
+      max-width: 500px;
+      margin: 0 auto 40px;
+      position: relative;
+    }
+    .cta-btns {
+      display: flex;
+      gap: 16px;
+      justify-content: center;
+      flex-wrap: wrap;
+      position: relative;
+    }
+
+    /* ── Footer ─────────────────────────────────────────────── */
+    .footer {
+      padding: 48px 40px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 20px;
+    }
+    .footer-copy { font-size: 13px; color: var(--text-3); }
+    .footer-lines { display: flex; gap: 8px; }
+    .footer-line-dot {
+      width: 20px; height: 6px;
+      border-radius: 3px;
+    }
+
+    /* ── Responsive ─────────────────────────────────────────── */
+    @media (max-width: 900px) {
+      .hero-inner { grid-template-columns: 1fr; gap: 40px; }
+      .features-grid { grid-template-columns: 1fr 1fr; }
+      .lines-grid { grid-template-columns: repeat(3, 1fr); }
+      .parallax-section { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 600px) {
+      .features-section, .lines-section .lines-inner, .cta-section { padding-left: 20px; padding-right: 20px; }
+      .features-grid { grid-template-columns: 1fr; }
+      .lines-grid { grid-template-columns: repeat(2, 1fr); }
+      .hero-stats { gap: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Navigation -->
+  <nav class="nav">
+    <div class="nav-logo">
+      <div class="nav-logo-icon">🚇</div>
+      <span>Metro<span style="color:var(--accent)">Mitra</span></span>
+    </div>
+    <div class="nav-links">
+      <a href="#features" class="nav-link hide-sm">Features</a>
+      <a href="#lines"    class="nav-link hide-sm">Lines</a>
+      <a href="planner.html" class="btn btn-primary btn-sm">Plan Route →</a>
+    </div>
+  </nav>
+
+  <!-- ══ HERO ══════════════════════════════════════════════ -->
+  <section class="hero">
+    <div class="hero-grid"></div>
+    <div class="hero-glow-1"></div>
+    <div class="hero-glow-2"></div>
+    <div class="hero-glow-3"></div>
+
+    <!-- Animated train silhouettes -->
+    <svg class="hero-train" viewBox="0 0 200 40" fill="none">
+      <rect x="2" y="8" width="196" height="24" rx="6" fill="white"/>
+      <rect x="20" y="12" width="30" height="14" rx="2" fill="#020912"/>
+      <rect x="58" y="12" width="30" height="14" rx="2" fill="#020912"/>
+      <rect x="96" y="12" width="30" height="14" rx="2" fill="#020912"/>
+      <rect x="134" y="12" width="30" height="14" rx="2" fill="#020912"/>
+      <circle cx="35" cy="36" r="5" fill="white"/>
+      <circle cx="95" cy="36" r="5" fill="white"/>
+      <circle cx="155" cy="36" r="5" fill="white"/>
+    </svg>
+    <svg class="hero-train hero-train-2" viewBox="0 0 200 40" fill="none">
+      <rect x="2" y="8" width="196" height="24" rx="6" fill="white"/>
+      <rect x="20" y="12" width="30" height="14" rx="2" fill="#020912"/>
+      <rect x="58" y="12" width="30" height="14" rx="2" fill="#020912"/>
+      <rect x="96" y="12" width="30" height="14" rx="2" fill="#020912"/>
+      <circle cx="45" cy="36" r="5" fill="white"/>
+      <circle cx="120" cy="36" r="5" fill="white"/>
+    </svg>
+
+    <div class="hero-inner">
+      <!-- Left copy -->
+      <div class="hero-left">
+        <div class="hero-badge">
+          <span></span>
+          BENGALURU NAMMA METRO 2025
+        </div>
+
+        <h1 class="hero-title">
+          Navigate the<br>
+          City<br>
+          <em>Smarter</em>
+        </h1>
+
+        <p class="hero-subtitle">
+          Real-time metro routing, train schedules, and interchange guidance
+          for all 5 Namma Metro lines. Your commute, perfected.
+        </p>
+
+        <div class="hero-cta">
+          <a href="planner.html" class="btn btn-primary btn-lg">
+            <span>Plan My Route</span>
+            <span>→</span>
+          </a>
+          <a href="#lines" class="btn btn-ghost btn-lg">View All Lines</a>
+        </div>
+
+        <div class="hero-stats">
+          <div class="stat-item">
+            <div class="stat-val"><span class="accent" data-count="5">5</span></div>
+            <div class="stat-label">METRO LINES</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-val"><span class="accent" data-count="110">110</span><span style="color:var(--accent)">+</span></div>
+            <div class="stat-label">STATIONS</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-val"><span class="accent" data-count="8">8</span></div>
+            <div class="stat-label">INTERCHANGES</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Auth Card -->
+      <div class="auth-card">
+        <div class="auth-tabs">
+          <button class="auth-tab active" onclick="switchTab('login', this)">Sign In</button>
+          <button class="auth-tab" onclick="switchTab('signup', this)">Create Account</button>
+        </div>
+
+        <!-- Login Panel -->
+        <div class="form-panel active" id="panel-login">
+          <div class="field-group">
+            <label class="field-label">Email Address</label>
+            <div class="input-wrap">
+              <span class="input-icon">✉</span>
+              <input type="email" placeholder="you@example.com">
+            </div>
+          </div>
+          <div class="field-group">
+            <label class="field-label">Password</label>
+            <div class="input-wrap">
+              <span class="input-icon">🔒</span>
+              <input type="password" placeholder="••••••••">
+            </div>
+            <div class="forgot-link">Forgot password?</div>
+          </div>
+          <button class="btn btn-primary" style="width:100%;margin-top:4px;" onclick="goToPlanner()">
+            Sign In to Metro Mitra
+          </button>
+          <div class="auth-divider">OR CONTINUE WITH</div>
+          <button class="social-btn" onclick="goToPlanner()">
+            <span>G</span> Continue with Google
+          </button>
+        </div>
+
+        <!-- Signup Panel -->
+        <div class="form-panel" id="panel-signup">
+          <div class="field-group">
+            <label class="field-label">Full Name</label>
+            <div class="input-wrap">
+              <span class="input-icon">👤</span>
+              <input type="text" placeholder="Your name">
+            </div>
+          </div>
+          <div class="field-group">
+            <label class="field-label">Email Address</label>
+            <div class="input-wrap">
+              <span class="input-icon">✉</span>
+              <input type="email" placeholder="you@example.com">
+            </div>
+          </div>
+          <div class="field-group">
+            <label class="field-label">Create Password</label>
+            <div class="input-wrap">
+              <span class="input-icon">🔒</span>
+              <input type="password" placeholder="Min. 8 characters">
+            </div>
+          </div>
+          <button class="btn btn-primary" style="width:100%;margin-top:4px;" onclick="goToPlanner()">
+            Create Free Account
+          </button>
+          <p style="font-size:12px;color:var(--text-3);text-align:center;margin-top:8px;">
+            By creating an account you agree to our Terms & Privacy Policy
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ STATION TICKER ════════════════════════════════════ -->
+  <div class="ticker-section">
+    <div class="ticker-track" id="tickerTrack"></div>
+  </div>
+
+  <!-- ══ SCROLL CARDS ROWS ══════════════════════════════════ -->
+  <div class="scroll-cards-section" style="margin-top:60px;">
+    <div class="scroll-cards-row" id="scrollRow1"></div>
+    <div class="scroll-cards-row rev" id="scrollRow2" style="margin-top:16px;"></div>
+  </div>
+
+  <!-- ══ FEATURES ══════════════════════════════════════════ -->
+  <section class="features-section" id="features">
+    <p class="section-eyebrow reveal">Why Metro Mitra</p>
+    <h2 class="section-title reveal">Everything you need<br>to <em class="text-gradient">ride with confidence</em></h2>
+
+    <div class="features-grid">
+      <div class="feature-card reveal delay-1" style="--c: var(--accent)">
+        <div class="feature-icon" style="background:rgba(56,189,248,0.12);color:var(--accent)">🗺️</div>
+        <div class="feature-title">Shortest Route Finder</div>
+        <p class="feature-desc">Dijkstra-powered algorithm finds the fastest path across all 5 lines, factoring in interchange time penalties at every transfer point.</p>
+      </div>
+      <div class="feature-card reveal delay-2" style="--c: var(--purple)">
+        <div class="feature-icon" style="background:rgba(168,85,247,0.12);color:var(--purple-glow)">🚉</div>
+        <div class="feature-title">Live Train Schedule</div>
+        <p class="feature-desc">See the next 6 trains for your route — departure times, arrival estimates, platform numbers, and service IDs, all in one view.</p>
+      </div>
+      <div class="feature-card reveal delay-3" style="--c: var(--green)">
+        <div class="feature-icon" style="background:rgba(34,197,94,0.12);color:var(--green-glow)">🔄</div>
+        <div class="feature-title">Interchange Guide</div>
+        <p class="feature-desc">Clear step-by-step interchange instructions at every transfer station, so you never miss a connection or get confused on the platform.</p>
+      </div>
+      <div class="feature-card reveal delay-1" style="--c: var(--yellow)">
+        <div class="feature-icon" style="background:rgba(234,179,8,0.12);color:var(--yellow-glow)">💰</div>
+        <div class="feature-title">Fare Estimator</div>
+        <p class="feature-desc">Instant fare calculation based on journey distance and number of stations, so you can top up your Namma Metro card before you travel.</p>
+      </div>
+      <div class="feature-card reveal delay-2" style="--c: var(--pink)">
+        <div class="feature-icon" style="background:rgba(236,72,153,0.12);color:var(--pink-glow)">📍</div>
+        <div class="feature-title">Interactive Map</div>
+        <p class="feature-desc">Tap any station directly on our high-fidelity metro map replica. Visualise your entire route with animated highlighting across lines and interchanges.</p>
+      </div>
+      <div class="feature-card reveal delay-3" style="--c: var(--blue)">
+        <div class="feature-icon" style="background:rgba(59,130,246,0.12);color:var(--blue-glow)">✈️</div>
+        <div class="feature-title">Airport Express</div>
+        <p class="feature-desc">Dedicated routing for the Blue Line from Kempegowda International Airport, with accurate travel times including express station stops.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ PARALLAX VISUAL STRIP ═════════════════════════════ -->
+  <section class="parallax-section reveal">
+    <div class="parallax-cards-stack">
+      <div class="parallax-card parallax-card-1">
+        <div class="pcard-inner">
+          <div class="pcard-bg">🌆</div>
+          <div class="pcard-tag">Central Hub</div>
+          <div class="pcard-title">Kempegowda Stn. Majestic</div>
+          <div class="pcard-sub">Purple + Green Line Interchange</div>
+        </div>
+      </div>
+      <div class="parallax-card parallax-card-2">
+        <div class="pcard-inner">
+          <div class="pcard-bg">✈️</div>
+          <div class="pcard-tag">Airport Express</div>
+          <div class="pcard-title">KIA → City Centre</div>
+          <div class="pcard-sub">~45 mins on Blue Line</div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <p class="section-eyebrow">The Namma Metro Network</p>
+      <h2 class="section-title">
+        5 lines.<br>
+        <span class="text-gradient">110+ stations.</span><br>
+        1 smart app.
+      </h2>
+      <p style="color:var(--text-2);line-height:1.8;max-width:420px;margin-bottom:32px;">
+        From the airport to the old city, from Whitefield to Silk Institute —
+        Metro Mitra knows every route, every train, every minute.
+      </p>
+      <a href="planner.html" class="btn btn-primary">Start Planning →</a>
+    </div>
+  </section>
+
+  <!-- ══ LINES SECTION ══════════════════════════════════════ -->
+  <section class="lines-section" id="lines">
+    <div class="lines-inner">
+      <p class="section-eyebrow reveal">The Network</p>
+      <h2 class="section-title reveal">All 5 <span class="text-gradient">Metro Lines</span></h2>
+      <div class="lines-grid" id="linesGrid"></div>
+    </div>
+  </section>
+
+  <!-- ══ CTA ════════════════════════════════════════════════ -->
+  <section class="cta-section">
+    <div class="cta-glow"></div>
+    <p class="section-eyebrow reveal" style="text-align:center">Ready to commute smarter?</p>
+    <h2 class="cta-title reveal">Your next journey<br>starts <em class="text-gradient">right here</em></h2>
+    <p class="cta-sub reveal">Plan routes, check schedules, calculate fares. Metro Mitra makes Bengaluru's metro effortless.</p>
+    <div class="cta-btns reveal">
+      <a href="planner.html" class="btn btn-primary btn-lg">Plan a Route →</a>
+      <a href="#features" class="btn btn-ghost btn-lg">Learn More</a>
+    </div>
+  </section>
+
+  <!-- ══ FOOTER ════════════════════════════════════════════ -->
+  <footer class="footer">
+    <div>
+      <div class="nav-logo" style="font-size:18px;">
+        <div class="nav-logo-icon" style="width:32px;height:32px;font-size:15px;">🚇</div>
+        Metro<span style="color:var(--accent)">Mitra</span>
+      </div>
+      <p class="footer-copy" style="margin-top:8px;">Bengaluru Namma Metro Navigator • 2025</p>
+    </div>
+    <div class="footer-lines">
+      <div class="footer-line-dot" style="background:var(--purple)"></div>
+      <div class="footer-line-dot" style="background:var(--green)"></div>
+      <div class="footer-line-dot" style="background:var(--yellow)"></div>
+      <div class="footer-line-dot" style="background:var(--pink)"></div>
+      <div class="footer-line-dot" style="background:var(--blue)"></div>
+    </div>
+  </footer>
+
+  <script src="metro-data.js"></script>
+  <script>
+  // ── Tab Switcher ────────────────────────────────────────
+  function switchTab(tab, btn) {
+    document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.form-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(`panel-${tab}`).classList.add('active');
+  }
+
+  function goToPlanner() {
+    window.location.href = 'planner.html';
+  }
+
+  // ── Scroll Reveal via IntersectionObserver ──────────────
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.classList.add('visible');
+        observer.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+  // ── Station Ticker ──────────────────────────────────────
+  const tickerStations = [
+    ['Kempegowda International Airport','blue'],
+    ['Kempegowda Stn. Majestic','purple'],
+    ['Mahatma Gandhi Road','green'],
+    ['Whitefield (Kadugodi)','green'],
+    ['Silk Institute','green'],
+    ['Nagawara','blue'],
+    ['KR Pura','pink'],
+    ['Bommasandra','yellow'],
+    ['Indiranagar','green'],
+    ['Yeshwantpur','purple'],
+    ['Jayadeva Hospital','yellow'],
+    ['Central Silk Board','pink'],
+    ['Cubbon Park','green'],
+    ['Marathahalli','pink'],
+    ['Yelahanka','blue'],
+    ['Banashankari','green'],
+    ['Peenya Industry','purple'],
+    ['BTM Layout','yellow'],
+    ['Bellandur','pink'],
+    ['Challaghatta','purple'],
+  ];
+  const lineColors = { purple:'#A855F7', green:'#22C55E', yellow:'#EAB308', pink:'#EC4899', blue:'#3B82F6' };
+
+  const tickerTrack = document.getElementById('tickerTrack');
+  // Duplicate for seamless loop
+  [...tickerStations, ...tickerStations].forEach(([name, line]) => {
+    const item = document.createElement('div');
+    item.className = 'ticker-item';
+    item.innerHTML = `<span class="tl-dot" style="background:${lineColors[line]}"></span>${name}`;
+    tickerTrack.appendChild(item);
+  });
+
+  // ── Scroll Station Cards ────────────────────────────────
+  const allStations = getAllStations();
+  const row1 = document.getElementById('scrollRow1');
+  const row2 = document.getElementById('scrollRow2');
+
+  const half = Math.ceil(allStations.length / 2);
+  const stationsR1 = [...allStations.slice(0, half), ...allStations.slice(0, half)];
+  const stationsR2 = [...allStations.slice(half), ...allStations.slice(half)];
+
+  function getLineForStation(name) {
+    for (const [a, b, line] of METRO.edges) {
+      if (a === name || b === name) return line;
+    }
+    return 'blue';
+  }
+
+  function buildScrollRow(container, stations) {
+    stations.forEach(name => {
+      const card = document.createElement('div');
+      card.className = 'scroll-station-card';
+      const line = getLineForStation(name);
+      const color = lineColors[line] || '#38BDF8';
+      card.style.borderColor = color + '22';
+      card.innerHTML = `
+        <div class="ssc-top">
+          <span class="ssc-code">${line.toUpperCase().slice(0,2)}L</span>
+          <span class="ssc-dot" style="background:${color}"></span>
+        </div>
+        <div class="ssc-name">${name.length > 22 ? name.slice(0,20)+'…' : name}</div>
+      `;
+      container.appendChild(card);
+    });
+  }
+
+  buildScrollRow(row1, stationsR1);
+  buildScrollRow(row2, stationsR2);
+
+  // ── Lines Grid ──────────────────────────────────────────
+  const lineData = [
+    { id:'purple', label:'Purple Line', stations: 29, route: 'Challaghatta ↔ Madavara' },
+    { id:'green',  label:'Green Line',  stations: 37, route: 'Silk Institute ↔ Whitefield' },
+    { id:'yellow', label:'Yellow Line', stations: 19, route: 'Bommasandra ↔ Kalena Agrahara' },
+    { id:'pink',   label:'Pink Line',   stations: 23, route: 'Kalena Agrahara ↔ Nagawara' },
+    { id:'blue',   label:'Blue Line',   stations: 19, route: 'Airport ↔ MG Road' },
+  ];
+
+  const linesGrid = document.getElementById('linesGrid');
+  lineData.forEach((l, i) => {
+    const c = lineColors[l.id];
+    const div = document.createElement('div');
+    div.className = 'line-card reveal';
+    div.style.cssText = `background:${c}12;border-color:${c}30;transition-delay:${i*0.1}s`;
+    div.innerHTML = `
+      <div class="line-card-bar" style="background:${c}"></div>
+      <div class="line-name" style="color:${c}">${l.label}</div>
+      <div class="line-count" style="color:${c}">${l.stations}</div>
+      <div class="line-label">stations</div>
+      <div style="font-size:11px;color:var(--text-3);margin-top:10px;font-family:var(--font-mono)">${l.route}</div>
+    `;
+    linesGrid.appendChild(div);
+    observer.observe(div);
+  });
+
+  // ── Counter Animation ───────────────────────────────────
+  function animateCount(el, target, duration = 1200) {
+    let start = 0;
+    const step = (timestamp) => {
+      if (!start) start = timestamp;
+      const progress = Math.min((timestamp - start) / duration, 1);
+      el.textContent = Math.floor(progress * target);
+      if (progress < 1) requestAnimationFrame(step);
+      else el.textContent = target;
+    };
+    requestAnimationFrame(step);
+  }
+
+  const counterObs = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        const el = e.target;
+        animateCount(el, parseInt(el.dataset.count));
+        counterObs.unobserve(el);
+      }
+    });
+  }, { threshold: 0.5 });
+
+  document.querySelectorAll('[data-count]').forEach(el => counterObs.observe(el));
+
+  // ── Parallax on scroll ──────────────────────────────────
+  window.addEventListener('scroll', () => {
+    const scrollY = window.scrollY;
+    const card1 = document.querySelector('.parallax-card-1');
+    const card2 = document.querySelector('.parallax-card-2');
+    if (card1) card1.style.transform = `translateY(${scrollY * 0.04}px)`;
+    if (card2) card2.style.transform = `translateY(${-scrollY * 0.03}px)`;
+  });
+  </script>
+</body>
+</html>

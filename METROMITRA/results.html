@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Metro Mitra — Route Results</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    body { background: var(--bg-0); }
+
+    .results-page {
+      min-height: 100vh;
+      padding-top: 80px;
+      display: grid;
+      grid-template-columns: 480px 1fr;
+      gap: 0;
+    }
+
+    /* ── LEFT RESULTS PANEL ─────────────────────────── */
+    .results-panel {
+      background: var(--bg-1);
+      border-right: 1px solid var(--border);
+      overflow-y: auto;
+      padding: 32px 28px 60px;
+      position: relative;
+    }
+    .results-panel::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--accent), var(--purple), var(--pink), var(--yellow));
+    }
+
+    /* Journey Summary Card */
+    .journey-card {
+      background: rgba(56,189,248,0.06);
+      border: 1px solid rgba(56,189,248,0.2);
+      border-radius: 18px;
+      padding: 24px;
+      margin-bottom: 28px;
+      position: relative;
+      overflow: hidden;
+      animation: fadeSlideIn 0.5s ease both;
+    }
+    .journey-card::after {
+      content: '';
+      position: absolute;
+      top: -40px; right: -40px;
+      width: 160px; height: 160px;
+      background: radial-gradient(circle, rgba(56,189,248,0.1) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .jc-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+    .jc-route {
+      flex: 1;
+    }
+    .jc-from, .jc-to {
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 600;
+    }
+    .jc-from { color: var(--accent); }
+    .jc-to   { color: var(--pink-glow); }
+    .jc-arrow {
+      font-size: 12px;
+      color: var(--text-3);
+      margin: 4px 0;
+    }
+
+    .jc-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      background: rgba(56,189,248,0.15);
+      color: var(--accent);
+      border: 1px solid rgba(56,189,248,0.3);
+      padding: 4px 10px;
+      border-radius: 99px;
+      white-space: nowrap;
+    }
+
+    .jc-stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+    .jcs-item {
+      text-align: center;
+      background: rgba(0,0,0,0.25);
+      border-radius: 12px;
+      padding: 12px 8px;
+    }
+    .jcs-val {
+      font-family: var(--font-display);
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text-1);
+    }
+    .jcs-val .unit { font-size: 13px; color: var(--text-3); }
+    .jcs-label { font-size: 10px; color: var(--text-3); margin-top: 3px; letter-spacing: 0.06em; text-transform: uppercase; }
+
+    /* Tab selector */
+    .tab-bar {
+      display: flex;
+      gap: 4px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 4px;
+      margin-bottom: 24px;
+      animation: fadeSlideIn 0.5s 0.1s ease both;
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 9px;
+      border-radius: 9px;
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-3);
+      background: none;
+      transition: var(--transition);
+      letter-spacing: 0.03em;
+    }
+    .tab-btn.active {
+      background: rgba(255,255,255,0.08);
+      color: var(--text-1);
+    }
+
+    .tab-content { display: none; animation: fadeSlideIn 0.4s ease both; }
+    .tab-content.active { display: block; }
+
+    /* ── ROUTE TIMELINE ─────────────────────────────── */
+    .route-timeline { position: relative; }
+
+    .segment-block { margin-bottom: 8px; }
+
+    .seg-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+      background: rgba(255,255,255,0.03);
+      border-radius: 12px 12px 0 0;
+      border: 1px solid var(--border);
+      border-bottom: none;
+    }
+    .seg-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 99px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+    }
+    .seg-count { font-size: 12px; color: var(--text-3); }
+
+    .seg-stations {
+      border: 1px solid var(--border);
+      border-radius: 0 0 12px 12px;
+      overflow: hidden;
+    }
+    .seg-station {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 10px 16px;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+      position: relative;
+      transition: var(--transition);
+    }
+    .seg-station:last-child { border-bottom: none; }
+    .seg-station:hover { background: rgba(255,255,255,0.03); }
+
+    .seg-station.is-source, .seg-station.is-dest {
+      background: rgba(56,189,248,0.06);
+    }
+    .seg-station.is-dest { background: rgba(236,72,153,0.06); }
+    .seg-station.is-interchange { background: rgba(234,179,8,0.06); }
+
+    .ss-line-dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 1;
+    }
+    .ss-line-track {
+      position: absolute;
+      left: 20px;
+      top: 0; bottom: 0;
+      width: 2px;
+    }
+    .seg-station:first-child .ss-line-track { top: 50%; }
+    .seg-station:last-child  .ss-line-track { bottom: 50%; }
+
+    .ss-name {
+      flex: 1;
+      font-size: 14px;
+      color: var(--text-1);
+    }
+    .ss-badge {
+      font-size: 10px;
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-family: var(--font-mono);
+    }
+
+    /* Interchange connector */
+    .interchange-connector {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 16px;
+      background: rgba(234,179,8,0.06);
+      border: 1px solid rgba(234,179,8,0.2);
+      border-radius: 10px;
+      margin: 8px 0;
+    }
+    .ic-icon { font-size: 20px; }
+    .ic-info { flex: 1; }
+    .ic-title { font-family: var(--font-display); font-size: 14px; font-weight: 600; color: var(--yellow-glow); }
+    .ic-sub   { font-size: 12px; color: var(--text-3); margin-top: 2px; }
+    .ic-time  { font-family: var(--font-mono); font-size: 12px; color: var(--yellow-glow); }
+
+    /* ── TRAIN SCHEDULE ─────────────────────────────── */
+    .schedule-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    .sh-title {
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .sh-live {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--green);
+      font-family: var(--font-mono);
+    }
+    .sh-live-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      animation: glowPulse 1.5s ease infinite;
+    }
+
+    .train-cards { display: flex; flex-direction: column; gap: 12px; }
+
+    .train-card {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 16px;
+      align-items: center;
+      transition: var(--transition);
+      position: relative;
+      overflow: hidden;
+    }
+    .train-card::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 3px;
+      background: var(--accent);
+      border-radius: 2px 0 0 2px;
+    }
+    .train-card:nth-child(2)::before { background: var(--purple); }
+    .train-card:nth-child(3)::before { background: var(--green); }
+    .train-card:nth-child(4)::before { background: var(--yellow); }
+    .train-card:first-child {
+      border-color: rgba(56,189,248,0.3);
+      background: rgba(56,189,248,0.05);
+    }
+    .train-card:first-child::after {
+      content: 'NEXT';
+      position: absolute;
+      top: 10px; right: 14px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--accent);
+      letter-spacing: 0.08em;
+    }
+    .train-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(255,255,255,0.15);
+    }
+
+    .tc-time-col { text-align: center; }
+    .tc-dep {
+      font-family: var(--font-display);
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text-1);
+    }
+    .tc-label { font-size: 10px; color: var(--text-3); letter-spacing: 0.06em; margin-top: 2px; }
+
+    .tc-middle { }
+    .tc-train-id {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+    .tc-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin: 4px 0;
+    }
+    .tc-bar-line {
+      flex: 1;
+      height: 2px;
+      background: linear-gradient(90deg, var(--accent), var(--pink));
+      border-radius: 1px;
+      position: relative;
+      overflow: visible;
+    }
+    .tc-bar-train {
+      position: absolute;
+      top: 50%; left: 30%;
+      transform: translateY(-50%);
+      font-size: 14px;
+      animation: trainSlide 3s ease-in-out infinite;
+    }
+    @keyframes trainSlide {
+      0%   { left: 5%;  }
+      100% { left: 85%; }
+    }
+    .tc-dur { font-size: 11px; color: var(--text-3); }
+
+    .tc-arr-col { text-align: center; }
+    .tc-arr {
+      font-family: var(--font-display);
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--pink-glow);
+    }
+    .tc-plat {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid var(--border);
+      border-radius: 99px;
+      padding: 3px 10px;
+      font-size: 11px;
+      font-family: var(--font-mono);
+      color: var(--text-2);
+      margin-top: 4px;
+    }
+
+    /* ── MAP PANEL ──────────────────────────────────── */
+    .result-map-panel {
+      background: var(--bg-0);
+      position: sticky;
+      top: 72px;
+      height: calc(100vh - 72px);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .rmp-header {
+      padding: 20px 28px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+      background: rgba(6,14,31,0.9);
+      backdrop-filter: blur(10px);
+    }
+    .rmp-title {
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-2);
+    }
+
+    .rmp-body {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+    }
+
+    #resultMapSvg {
+      width: 100%;
+      height: 100%;
+    }
+
+    .new-search-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 10px;
+      background: rgba(56,189,248,0.12);
+      border: 1px solid rgba(56,189,248,0.25);
+      color: var(--accent);
+      font-size: 13px;
+      font-family: var(--font-display);
+      font-weight: 600;
+      transition: var(--transition);
+    }
+    .new-search-btn:hover { background: rgba(56,189,248,0.2); transform: translateX(-2px); }
+
+    /* Fare card */
+    .fare-card {
+      background: linear-gradient(135deg, rgba(234,179,8,0.08), rgba(234,179,8,0.03));
+      border: 1px solid rgba(234,179,8,0.25);
+      border-radius: 14px;
+      padding: 18px 20px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .fc-icon { font-size: 28px; }
+    .fc-info { flex: 1; }
+    .fc-label { font-size: 12px; color: var(--text-3); margin-bottom: 4px; }
+    .fc-amount {
+      font-family: var(--font-display);
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--yellow-glow);
+    }
+    .fc-note { font-size: 11px; color: var(--text-3); margin-top: 2px; }
+    .fc-save {
+      background: rgba(234,179,8,0.12);
+      border: 1px solid rgba(234,179,8,0.2);
+      border-radius: 10px;
+      padding: 10px 14px;
+      text-align: center;
+    }
+    .fcs-label { font-size: 11px; color: var(--text-3); }
+    .fcs-val   { font-family: var(--font-display); font-size: 18px; font-weight: 700; color: var(--yellow-glow); }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Responsive */
+    @media (max-width: 1000px) {
+      .results-page { grid-template-columns: 1fr; }
+      .result-map-panel { position: relative; height: 50vh; top: 0; }
+    }
+    @media (max-width: 600px) {
+      .results-panel { padding: 20px 16px 40px; }
+      .jc-stats { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Nav -->
+<nav class="nav">
+  <div class="nav-logo">
+    <div class="nav-logo-icon">🚇</div>
+    <span>Metro<span style="color:var(--accent)">Mitra</span></span>
+  </div>
+  <div class="nav-links">
+    <a href="planner.html" class="nav-link">← New Route</a>
+    <a href="index.html" class="btn btn-ghost btn-sm">Home</a>
+  </div>
+</nav>
+
+<div class="results-page">
+
+  <!-- ══ LEFT: RESULTS ════════════════════════════════ -->
+  <div class="results-panel" id="resultsPanel">
+    <div id="loadingState" style="text-align:center;padding:60px 20px;">
+      <div style="font-size:40px;animation:float 2s ease-in-out infinite">🚇</div>
+      <div style="font-family:var(--font-display);font-size:18px;margin-top:16px;">Finding your route…</div>
+      <div style="color:var(--text-3);font-size:13px;margin-top:8px;">Running Dijkstra's algorithm across 110+ stations</div>
+    </div>
+  </div>
+
+  <!-- ══ RIGHT: MAP ════════════════════════════════════ -->
+  <div class="result-map-panel">
+    <div class="rmp-header">
+      <div class="rmp-title">🗺 Route Visualisation</div>
+      <button class="new-search-btn" onclick="window.location.href='planner.html'">← Change Route</button>
+    </div>
+    <div class="rmp-body">
+      <svg id="resultMapSvg" viewBox="0 0 920 960" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+  </div>
+
+</div>
+
+<script src="metro-data.js"></script>
+<script>
+// ─── Load & Display Route ────────────────────────────────────
+const lineColors = { purple:'#A855F7', green:'#22C55E', yellow:'#EAB308', pink:'#EC4899', blue:'#3B82F6' };
+const lineNames  = { purple:'Purple Line', green:'Green Line', yellow:'Yellow Line', pink:'Pink Line', blue:'Blue Line' };
+
+const source   = sessionStorage.getItem('mm_source') || 'Kempegowda Stn. Majestic';
+const dest     = sessionStorage.getItem('mm_dest')   || 'Whitefield (Kadugodi)';
+const savedResult = sessionStorage.getItem('mm_result');
+
+let result;
+try {
+  result = savedResult ? JSON.parse(savedResult) : findRoute(source, dest);
+} catch(e) {
+  result = findRoute(source, dest);
+}
+
+setTimeout(() => {
+  if (result) {
+    renderResults(result);
+    renderMap(result);
+  } else {
+    document.getElementById('resultsPanel').innerHTML = `
+      <div style="text-align:center;padding:60px 20px;">
+        <div style="font-size:48px">😕</div>
+        <div style="font-family:var(--font-display);font-size:20px;margin-top:16px;">No route found</div>
+        <div style="color:var(--text-3);margin-top:8px;margin-bottom:24px;">Please check the station names and try again.</div>
+        <a href="planner.html" class="btn btn-primary">← Back to Planner</a>
+      </div>`;
+  }
+}, 600);
+
+// ─── Render Results Panel ────────────────────────────────────
+function renderResults(r) {
+  const panel = document.getElementById('resultsPanel');
+  const schedule = generateSchedule(source, r.totalTime);
+
+  // Build segment-based station list
+  let routeHTML = '';
+  r.segments.forEach((seg, si) => {
+    const lc = lineColors[seg.line] || '#fff';
+    const ln = lineNames[seg.line] || seg.line;
+
+    routeHTML += `
+      <div class="segment-block" style="animation-delay:${si*0.1}s">
+        <div class="seg-header">
+          <div class="seg-pill" style="background:${lc}22;color:${lc};border:1px solid ${lc}44">
+            <span style="width:8px;height:8px;border-radius:50%;background:${lc}"></span>
+            ${ln}
+          </div>
+          <span class="seg-count">${seg.stations.length} stops</span>
+        </div>
+        <div class="seg-stations">
+          ${seg.stations.map((name, i) => {
+            const isFirst = si === 0 && i === 0;
+            const isLast  = si === r.segments.length-1 && i === seg.stations.length-1;
+            const isInter = r.interchanges.some(ic => ic.station === name) && i === seg.stations.length-1 && !isLast;
+            let cls = '';
+            if (isFirst) cls = 'is-source';
+            else if (isLast) cls = 'is-dest';
+            else if (isInter) cls = 'is-interchange';
+            let badge = '';
+            if (isFirst) badge = `<span class="ss-badge" style="background:rgba(56,189,248,0.15);color:var(--accent);border:1px solid rgba(56,189,248,0.25)">START</span>`;
+            if (isLast)  badge = `<span class="ss-badge" style="background:rgba(236,72,153,0.15);color:var(--pink-glow);border:1px solid rgba(236,72,153,0.25)">END</span>`;
+            if (isInter) badge = `<span class="ss-badge" style="background:rgba(234,179,8,0.15);color:var(--yellow-glow);border:1px solid rgba(234,179,8,0.25)">⇄</span>`;
+            return `
+              <div class="seg-station ${cls}">
+                <div style="position:absolute;left:21px;top:0;bottom:0;width:2px;background:${lc}44;z-index:0;
+                  ${i===0?'top:50%':''} ${i===seg.stations.length-1?'bottom:50%':''}"></div>
+                <div class="ss-line-dot" style="background:${lc}"></div>
+                <div class="ss-name">${name}</div>
+                ${badge}
+              </div>`;
+          }).join('')}
+        </div>
+      </div>`;
+
+    // Interchange connector between segments
+    if (si < r.segments.length - 1) {
+      const inter = r.interchanges[si] || {};
+      const nextLine = r.segments[si+1]?.line;
+      const nc = lineColors[nextLine] || '#fff';
+      routeHTML += `
+        <div class="interchange-connector" style="animation-delay:${(si+0.5)*0.1}s">
+          <div class="ic-icon">🔄</div>
+          <div class="ic-info">
+            <div class="ic-title">Change to ${lineNames[nextLine] || 'Next Line'}</div>
+            <div class="ic-sub">Platform interchange • Allow extra time</div>
+          </div>
+          <div class="ic-time">+5 min</div>
+        </div>`;
+    }
+  });
+
+  // Train schedule HTML
+  let schedHTML = `
+    <div class="schedule-header">
+      <div class="sh-title">Upcoming Trains</div>
+      <div class="sh-live"><div class="sh-live-dot"></div>LIVE</div>
+    </div>
+    <div class="train-cards">
+      ${schedule.map((t, i) => `
+        <div class="train-card" style="animation-delay:${i*0.08}s">
+          <div class="tc-time-col">
+            <div class="tc-dep">${t.departs}</div>
+            <div class="tc-label">DEPARTS</div>
+          </div>
+          <div class="tc-middle">
+            <div class="tc-train-id">${t.train} • Plt ${t.platform}</div>
+            <div class="tc-bar">
+              <div class="tc-bar-line"><span class="tc-bar-train">🚇</span></div>
+            </div>
+            <div class="tc-dur">${t.duration} min journey</div>
+          </div>
+          <div class="tc-arr-col">
+            <div class="tc-arr">${t.arrives}</div>
+            <div class="tc-label">ARRIVES</div>
+            <div class="tc-plat">Plt ${t.platform}</div>
+          </div>
+        </div>`).join('')}
+    </div>`;
+
+  panel.innerHTML = `
+    <!-- Journey Summary -->
+    <div class="journey-card">
+      <div class="jc-header">
+        <div class="jc-route">
+          <div class="jc-from">📍 ${source}</div>
+          <div class="jc-arrow">↓</div>
+          <div class="jc-to">🏁 ${dest}</div>
+        </div>
+        <div class="jc-badge">OPTIMAL ROUTE</div>
+      </div>
+      <div class="jc-stats">
+        <div class="jcs-item">
+          <div class="jcs-val">${r.totalTime}<span class="unit">m</span></div>
+          <div class="jcs-label">Duration</div>
+        </div>
+        <div class="jcs-item">
+          <div class="jcs-val">${r.stations}</div>
+          <div class="jcs-label">Stations</div>
+        </div>
+        <div class="jcs-item">
+          <div class="jcs-val">${r.interchanges.length}</div>
+          <div class="jcs-label">Changes</div>
+        </div>
+        <div class="jcs-item">
+          <div class="jcs-val">₹${r.fare}</div>
+          <div class="jcs-label">Fare</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Fare Card -->
+    <div class="fare-card">
+      <div class="fc-icon">💳</div>
+      <div class="fc-info">
+        <div class="fc-label">Estimated Fare</div>
+        <div class="fc-amount">₹${r.fare}</div>
+        <div class="fc-note">Namma Metro Smart Card</div>
+      </div>
+      <div class="fc-save">
+        <div class="fcs-label">Card Discount</div>
+        <div class="fcs-val">10%</div>
+        <div class="fcs-label">Save ₹${Math.floor(r.fare * 0.1)}</div>
+      </div>
+    </div>
+
+    <!-- Tab Bar -->
+    <div class="tab-bar">
+      <button class="tab-btn active" onclick="switchTab('route',this)">Route</button>
+      <button class="tab-btn" onclick="switchTab('schedule',this)">Schedule</button>
+      <button class="tab-btn" onclick="switchTab('interchange',this)">Interchanges</button>
+    </div>
+
+    <!-- Tab: Route -->
+    <div class="tab-content active" id="tab-route">
+      <div class="route-timeline">${routeHTML}</div>
+    </div>
+
+    <!-- Tab: Schedule -->
+    <div class="tab-content" id="tab-schedule">
+      ${schedHTML}
+    </div>
+
+    <!-- Tab: Interchange -->
+    <div class="tab-content" id="tab-interchange">
+      ${renderInterchangeGuide(r)}
+    </div>
+  `;
+}
+
+function renderInterchangeGuide(r) {
+  if (!r.interchanges.length) {
+    return `
+      <div style="text-align:center;padding:40px 20px;">
+        <div style="font-size:40px">🎉</div>
+        <div style="font-family:var(--font-display);font-size:18px;margin-top:14px;font-weight:700">No Interchanges!</div>
+        <div style="color:var(--text-2);margin-top:8px;font-size:14px">Your journey stays on the <strong style="color:${lineColors[r.segments[0]?.line]}">${lineNames[r.segments[0]?.line]}</strong> the entire way.</div>
+      </div>`;
+  }
+
+  return r.interchanges.map((ic, i) => {
+    const fc = lineColors[ic.from] || '#fff';
+    const tc2 = lineColors[ic.to]  || '#fff';
+    return `
+      <div style="background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:16px;padding:20px;margin-bottom:14px;animation-delay:${i*0.1}s">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:16px">
+          <div style="font-family:var(--font-mono);font-size:11px;color:var(--yellow-glow);background:rgba(234,179,8,0.12);border:1px solid rgba(234,179,8,0.25);padding:3px 10px;border-radius:99px">INTERCHANGE ${i+1}</div>
+        </div>
+        <div style="font-family:var(--font-display);font-size:17px;font-weight:700;margin-bottom:14px">${ic.station}</div>
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">
+          <div style="background:${fc}22;border:1px solid ${fc}44;color:${fc};padding:6px 14px;border-radius:99px;font-size:12px;font-family:var(--font-mono);font-weight:700">● ${lineNames[ic.from]}</div>
+          <div style="color:var(--text-3)">→</div>
+          <div style="background:${tc2}22;border:1px solid ${tc2}44;color:${tc2};padding:6px 14px;border-radius:99px;font-size:12px;font-family:var(--font-mono);font-weight:700">● ${lineNames[ic.to]}</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          ${['Alight from train', 'Follow interchange signs on platform', 'Take the connecting concourse walkway', 'Board the next line train', '+5 min transfer time'].map((step, si) => `
+            <div style="display:flex;align-items:center;gap:12px;font-size:13px;color:var(--text-2)">
+              <div style="width:22px;height:22px;border-radius:50%;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.25);color:var(--accent);font-family:var(--font-mono);font-size:11px;display:flex;align-items:center;justify-content:center;flex-shrink:0">${si+1}</div>
+              ${step}
+            </div>`).join('')}
+        </div>
+      </div>`;
+  }).join('');
+}
+
+// ─── Tab Switcher ────────────────────────────────────────────
+function switchTab(tab, btn) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById(`tab-${tab}`).classList.add('active');
+}
+
+// ─── Render Route Map ────────────────────────────────────────
+function renderMap(r) {
+  const svg = document.getElementById('resultMapSvg');
+
+  // Background grid
+  const bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+  bg.setAttribute('width', '920'); bg.setAttribute('height', '960');
+  bg.setAttribute('fill', '#020912');
+  svg.appendChild(bg);
+
+  // Draw ALL lines (dimmed)
+  METRO.edges.forEach(([a, b, line]) => {
+    const ca = METRO.coords[a], cb = METRO.coords[b];
+    if (!ca || !cb) return;
+    const l = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    l.setAttribute('x1',ca[0]); l.setAttribute('y1',ca[1]);
+    l.setAttribute('x2',cb[0]); l.setAttribute('y2',cb[1]);
+    l.setAttribute('stroke', lineColors[line] || '#fff');
+    l.setAttribute('stroke-width', '1.5');
+    l.setAttribute('stroke-opacity', '0.12');
+    svg.appendChild(l);
+  });
+
+  // Draw highlighted route
+  if (r && r.path) {
+    const pathStations = r.path.map(p => p.station);
+
+    // Highlight edges on route
+    for (let i = 0; i < pathStations.length - 1; i++) {
+      const a = pathStations[i], b = pathStations[i+1];
+      const ca = METRO.coords[a], cb = METRO.coords[b];
+      if (!ca || !cb) continue;
+      const line = r.path[i+1]?.line || r.path[i]?.line;
+      const lc   = lineColors[line] || '#38BDF8';
+
+      // Glow line
+      const glow = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      glow.setAttribute('x1',ca[0]); glow.setAttribute('y1',ca[1]);
+      glow.setAttribute('x2',cb[0]); glow.setAttribute('y2',cb[1]);
+      glow.setAttribute('stroke', lc);
+      glow.setAttribute('stroke-width', '8');
+      glow.setAttribute('stroke-opacity', '0.25');
+      glow.setAttribute('stroke-linecap', 'round');
+      svg.appendChild(glow);
+
+      // Main highlighted line with animation
+      const mainLine = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      mainLine.setAttribute('x1',ca[0]); mainLine.setAttribute('y1',ca[1]);
+      mainLine.setAttribute('x2',cb[0]); mainLine.setAttribute('y2',cb[1]);
+      mainLine.setAttribute('stroke', lc);
+      mainLine.setAttribute('stroke-width', '3.5');
+      mainLine.setAttribute('stroke-linecap', 'round');
+      const len = 2000;
+      mainLine.style.strokeDasharray = len;
+      mainLine.style.strokeDashoffset = len;
+      mainLine.style.animation = `dashDraw 1s ${i * 0.03}s ease forwards`;
+      svg.appendChild(mainLine);
+    }
+
+    // Draw all dim station dots first
+    const allStations = new Set();
+    METRO.edges.forEach(([a,b]) => { allStations.add(a); allStations.add(b); });
+    allStations.forEach(name => {
+      const c = METRO.coords[name];
+      if (!c) return;
+      const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      circle.setAttribute('cx', c[0]); circle.setAttribute('cy', c[1]);
+      circle.setAttribute('r', '3');
+      circle.setAttribute('fill', 'rgba(255,255,255,0.1)');
+      svg.appendChild(circle);
+    });
+
+    // Draw route stations highlighted
+    pathStations.forEach((name, i) => {
+      const c = METRO.coords[name];
+      if (!c) return;
+      const line  = r.path[i]?.line || 'blue';
+      const lc    = lineColors[line] || '#38BDF8';
+      const isInter = r.interchanges.some(ic => ic.station === name);
+      const isEnd  = i === 0 || i === pathStations.length-1;
+      const r2 = isEnd ? 9 : isInter ? 7 : 5;
+
+      // Pulse ring for endpoints
+      if (isEnd) {
+        const pulse = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        pulse.setAttribute('cx', c[0]); pulse.setAttribute('cy', c[1]);
+        pulse.setAttribute('r', '14');
+        pulse.setAttribute('fill', i===0 ? 'rgba(56,189,248,0.15)' : 'rgba(236,72,153,0.15)');
+        svg.appendChild(pulse);
+      }
+
+      const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      dot.setAttribute('cx', c[0]); dot.setAttribute('cy', c[1]);
+      dot.setAttribute('r', r2);
+      dot.setAttribute('fill', isInter ? '#0a1628' : (isEnd ? (i===0?'#38BDF8':'#EC4899') : lc));
+      dot.setAttribute('stroke', isInter ? 'white' : (isEnd ? 'white' : lc));
+      dot.setAttribute('stroke-width', isInter || isEnd ? '2.5' : '1.5');
+      svg.appendChild(dot);
+
+      // Labels for key stations
+      if (isEnd || isInter) {
+        const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        text.setAttribute('x', c[0]+12); text.setAttribute('y', c[1]+4);
+        text.setAttribute('fill', isEnd ? (i===0?'#38BDF8':'#EC4899') : '#FDE047');
+        text.setAttribute('font-size', '9');
+        text.setAttribute('font-family', 'DM Sans, sans-serif');
+        text.setAttribute('font-weight', '600');
+        text.setAttribute('paint-order', 'stroke');
+        text.setAttribute('stroke', '#020912');
+        text.setAttribute('stroke-width', '3');
+        const sn = name.length > 20 ? name.slice(0,18)+'…' : name;
+        text.textContent = sn;
+        svg.appendChild(text);
+      }
+    });
+
+    // Moving train animation on route
+    if (pathStations.length >= 2) {
+      const startC = METRO.coords[pathStations[0]];
+      const endC   = METRO.coords[pathStations[pathStations.length-1]];
+      if (startC && endC) {
+        const trainIcon = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        trainIcon.setAttribute('font-size', '14');
+        trainIcon.textContent = '🚇';
+        trainIcon.setAttribute('x', startC[0]-7);
+        trainIcon.setAttribute('y', startC[1]+5);
+
+        const animX = document.createElementNS('http://www.w3.org/2000/svg', 'animateTransform');
+        animX.setAttribute('attributeName', 'transform');
+        animX.setAttribute('type', 'translate');
+        animX.setAttribute('from', `${startC[0]-7} 0`);
+        animX.setAttribute('to',   `${endC[0]-7} 0`);
+        animX.setAttribute('dur', '4s');
+        animX.setAttribute('begin', '1.5s');
+        animX.setAttribute('fill', 'freeze');
+        trainIcon.appendChild(animX);
+        svg.appendChild(trainIcon);
+      }
+    }
+  }
+}
+</script>
+</body>
+</html>
